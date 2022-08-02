@@ -1,3 +1,5 @@
+The following is a developer documentation.
+
 # Table of Contents
 
 * [abstract\_engine](#abstract_engine)
@@ -59,6 +61,31 @@
   * [all\_le](#util.all_le)
   * [filter\_out](#util.filter_out)
   * [tuple\_to\_csv](#util.tuple_to_csv)
+* Engines
+  * [local](#local)
+    * [LocalEngine](#local.LocalEngine)
+      * [TIME\_BETWEEN\_INSTANCES](#local.LocalEngine.TIME_BETWEEN_INSTANCES)
+      * [\_\_init\_\_](#local.LocalEngine.__init__)
+  * [engine](#engine)
+    * [GCE](#engine.GCE)
+      * [create\_instance\_raw](#engine.GCE.create_instance_raw)
+      * [kill\_instance](#engine.GCE.kill_instance)
+      * [ip\_from\_name\_](#engine.GCE.ip_from_name_)
+* [bnb](#bnb)
+* [instance](#instance)
+  * [Instance](#instance.Instance)
+    * [\_\_init\_\_](#instance.Instance.__init__)
+    * [create](#instance.Instance.create)
+    * [is\_healthy](#instance.Instance.is_healthy)
+  * [ClientInstance](#instance.ClientInstance)
+    * [\_\_init\_\_](#instance.ClientInstance.__init__)
+    * [connect](#instance.ClientInstance.connect)
+  * [BackupServerInstance](#instance.BackupServerInstance)
+    * [\_\_init\_\_](#instance.BackupServerInstance.__init__)
+  * [PrimaryServerInstance](#instance.PrimaryServerInstance)
+* [run\_client](#run_client)
+* [run\_server](#run_server)
+* [task](#task)
 
 <a id="abstract_engine"></a>
 
@@ -661,4 +688,201 @@ def tuple_to_csv(t)
 
 Return comma-separated values based on tuple.
 
+<a id="local"></a>
+
+# local
+
+<a id="local.LocalEngine"></a>
+
+## LocalEngine Objects
+
+```python
+class LocalEngine()
+```
+
+<a id="local.LocalEngine.TIME_BETWEEN_INSTANCES"></a>
+
+#### TIME\_BETWEEN\_INSTANCES
+
+The engine representing the local machine.
+
+<a id="local.LocalEngine.__init__"></a>
+
+#### \_\_init\_\_
+
+```python
+def __init__(project_folder)
+```
+
+project_folder should be in dot notation, e.g. 'examples.asp'
+
+<a id="engine"></a>
+
+# engine
+
+<a id="engine.GCE"></a>
+
+## GCE Objects
+
+```python
+class GCE(AbstractEngine)
+```
+
+The google compute engine.
+
+<a id="engine.GCE.create_instance_raw"></a>
+
+#### create\_instance\_raw
+
+```python
+def create_instance_raw(name, image)
+```
+
+Creates a new instance based on the image with the given name. If successful, returns the name and internal ip of the new instance, which is formed from the `prefix` and the current timestamp. Otherwise, returns `None`.
+
+<a id="engine.GCE.kill_instance"></a>
+
+#### kill\_instance
+
+```python
+def kill_instance(name)
+```
+
+Kills the specified instance.
+
+<a id="engine.GCE.ip_from_name_"></a>
+
+#### ip\_from\_name\_
+
+```python
+def ip_from_name_(name)
+```
+
+Return the instance's internal IP based on it's name.
+This method should not be invoked directly. Rather, the users of this class should invoke the `create_instance` method.
+
+<a id="bnb"></a>
+
+# bnb
+
+<a id="instance"></a>
+
+# instance
+
+<a id="instance.Instance"></a>
+
+## Instance Objects
+
+```python
+class Instance()
+```
+
+<a id="instance.Instance.__init__"></a>
+
+#### \_\_init\_\_
+
+```python
+def __init__(role, engine)
+```
+
+Objects of this class represent instances.
+`role` - either InstanceRole.CLIENT or InstanceRole.BACKUP_SERVER.
+`engine` - an instance of either AbstractEngine's subclass or LocalEngine.
+
+<a id="instance.Instance.create"></a>
+
+#### create
+
+```python
+def create()
+```
+
+Create the instance
+
+<a id="instance.Instance.is_healthy"></a>
+
+#### is\_healthy
+
+```python
+def is_healthy(tasks_remain: bool)
+```
+
+`task remain` - a Boolean indicating whether there are still tasks remaining.
+Returns true if the instance is healthy, i.e. either:
+- The instance has no IP address (so that no real instance had been created) and there are task remaining.
+- The instance has an IP address, but is not active (i.e. has not shaken hands with the primary server). For client instance, we also require that there still be tasks remaining as indicated. For all types of instances, INSTANCE_MAX_NON_ACTIVE_TIME has not passed since its creation.
+- It is active and HEALTH_UPDATE_LIMIT has not passed since last health 
+  update.
+
+<a id="instance.ClientInstance"></a>
+
+## ClientInstance Objects
+
+```python
+class ClientInstance(Instance)
+```
+
+<a id="instance.ClientInstance.__init__"></a>
+
+#### \_\_init\_\_
+
+```python
+def __init__(engine, tasks_from_failed)
+```
+
+Objects of this class represent clients. 
+`engine` - an instance of either AbstractEngine's subclass or LocalEngine.
+`tasks_from_failed` - the list to which the tasks assigned to this client are to be appended should this client fail.
+
+<a id="instance.ClientInstance.connect"></a>
+
+#### connect
+
+```python
+def connect(server_role: str)
+```
+
+Connect to the appropriate queues
+
+<a id="instance.BackupServerInstance"></a>
+
+## BackupServerInstance Objects
+
+```python
+class BackupServerInstance(Instance)
+```
+
+Objects of this class represent backup servers.
+
+<a id="instance.BackupServerInstance.__init__"></a>
+
+#### \_\_init\_\_
+
+```python
+def __init__(engine)
+```
+
+`engine` - an instance of either AbstractEngine's subclass or LocalEngine.
+
+<a id="instance.PrimaryServerInstance"></a>
+
+## PrimaryServerInstance Objects
+
+```python
+class PrimaryServerInstance()
+```
+
+In backup server, an object of this class represents the primary server. Note that this class does not inherit from `Instance`.
+
+<a id="run_client"></a>
+
+# run\_client
+
+<a id="run_server"></a>
+
+# run\_server
+
+<a id="task"></a>
+
+# task
 
